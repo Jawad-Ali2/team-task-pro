@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}{{ team.name }} - TeamTask Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2>
+            <i class="fas fa-users"></i> {{ team.name }}
+        </h2>
+        {% if team.description %}
+        <p class="text-muted">{{ team.description }}</p>
+        {% endif %}
+    </div>
+    <a href="{{ url_for('teams') }}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left"></i> Back to Teams
+    </a>
+</div>
+
+<div class="row">
+    <!-- Team Tasks -->
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-tasks"></i> Team Tasks
+                </h5>
+                <a href="{{ url_for('create_task') }}" class="btn btn-light btn-sm">
+                    <i class="fas fa-plus"></i> New Task
+                </a>
+            </div>
+            <div class="card-body">
+                {% if tasks %}
+                    <div class="list-group">
+                        {% for task in tasks %}
+                        <div class="list-group-item priority-{{ task.priority }} {% if task.status == 'completed' %}task-completed{% endif %}">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">
+                                        <a href="{{ url_for('view_task', task_id=task.id) }}" class="text-decoration-none">
+                                            {{ task.title }}
+                                        </a>
+                                    </h6>
+                                    {% if task.description %}
+                                    <p class="mb-1 text-muted small">{{ task.description }}</p>
+                                    {% endif %}
+                                    <small>
+                                        <span class="badge bg-{{ 'danger' if task.priority == 'high' else 'warning' if task.priority == 'medium' else 'success' }}">
+                                            {{ task.priority|upper }}
+                                        </span>
+                                        {% if task.assigned_to %}
+                                        <span class="badge bg-info">
+                                            <i class="fas fa-user"></i> 
+                                            {% for user, member in members %}
+                                                {% if user.id == task.assigned_to %}{{ user.username }}{% endif %}
+                                            {% endfor %}
+                                        </span>
+                                        {% endif %}
+                                        {% if task.due_date %}
+                                        <span class="badge bg-secondary">
+                                            <i class="fas fa-calendar"></i> {{ task.due_date.strftime('%Y-%m-%d') }}
+                                        </span>
+                                        {% endif %}
+                                        {% if task.progress %}
+                                        <span class="badge bg-primary">
+                                            <i class="fas fa-chart-line"></i> {{ task.progress }}%
+                                        </span>
+                                        {% endif %}
+                                    </small>
+                                </div>
+                                <div class="btn-group">
+                                    {% if task.status != 'completed' %}
+                                    <a href="{{ url_for('complete_task', task_id=task.id) }}" class="btn btn-sm btn-success" title="Mark Complete">
+                                        <i class="fas fa-check"></i>
+                                    </a>
+                                    {% else %}
+                                    <a href="{{ url_for('reopen_task', task_id=task.id) }}" class="btn btn-sm btn-warning" title="Reopen">
+                                        <i class="fas fa-redo"></i>
+                                    </a>
+                                    {% endif %}
+                                    {% if task.created_by == session.user_id %}
+                                    <a href="{{ url_for('delete_task', task_id=task.id) }}" class="btn btn-sm btn-danger" title="Delete" onclick="return confirm('Are you sure?')">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-5 text-muted">
+                        <i class="fas fa-inbox fa-3x mb-3"></i>
+                        <p>No tasks in this team yet!</p>
+                        <a href="{{ url_for('create_task') }}" class="btn btn-primary">
+                            <i class="fas fa-plus"></i> Create First Task
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Team Members Sidebar -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-users"></i> Team Members ({{ members|length }})
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="list-group mb-3">
+                    {% for user, member in members %}
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <i class="fas fa-user"></i> {{ user.username }}
+                                {% if member.role == 'admin' %}
+                                <span class="badge bg-warning">Admin</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                {% if membership.role == 'admin' %}
+                <div class="card bg-light">
+                    <div class="card-body">
+                        <h6>Add Member</h6>
+                        <form method="POST" action="{{ url_for('add_member', team_id=team.id) }}">
+                            <div class="input-group">
+                                <input type="text" class="form-control" name="username" placeholder="Username" required>
+                                <button class="btn btn-primary" type="submit">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

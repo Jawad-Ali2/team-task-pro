@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - TeamTask Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-chart-bar"></i> Analytics Dashboard</h2>
+    <div class="btn-group">
+        <button class="btn btn-outline-primary btn-sm" onclick="exportData()">
+            <i class="fas fa-download"></i> Export
+        </button>
+        <button class="btn btn-outline-secondary btn-sm" onclick="window.print()">
+            <i class="fas fa-print"></i> Print
+        </button>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-center bg-primary text-white">
+            <div class="card-body">
+                <i class="fas fa-tasks fa-2x mb-2"></i>
+                <h3>{{ total_tasks }}</h3>
+                <p class="mb-0">Total Tasks</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center bg-success text-white">
+            <div class="card-body">
+                <i class="fas fa-check-circle fa-2x mb-2"></i>
+                <h3>{{ completed_tasks }}</h3>
+                <p class="mb-0">Completed</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center bg-warning text-white">
+            <div class="card-body">
+                <i class="fas fa-clock fa-2x mb-2"></i>
+                <h3>{{ total_tasks - completed_tasks }}</h3>
+                <p class="mb-0">In Progress</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center bg-danger text-white">
+            <div class="card-body">
+                <i class="fas fa-exclamation-triangle fa-2x mb-2"></i>
+                <h3>{{ overdue_tasks }}</h3>
+                <p class="mb-0">Overdue</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Task Completion Chart -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-pie-chart"></i> Task Completion Rate</h5>
+            </div>
+            <div class="card-body">
+                {% if total_tasks > 0 %}
+                <div class="text-center mb-3">
+                    <canvas id="completionChart" width="300" height="150"></canvas>
+                </div>
+                <div class="text-center">
+                    <h4 class="text-primary">{{ (completed_tasks / total_tasks * 100)|round }}%</h4>
+                    <p class="text-muted">Overall completion rate</p>
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="fas fa-chart-pie fa-3x mb-3"></i>
+                    <p>No tasks to analyze yet</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Priority Distribution -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-exclamation"></i> Priority Distribution</h5>
+            </div>
+            <div class="card-body">
+                {% if total_tasks > 0 %}
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>High Priority</span>
+                        <span>{{ priority_stats.high }}</span>
+                    </div>
+                    <div class="progress mb-2">
+                        <div class="progress-bar bg-danger"
+                            style="width: {{ (priority_stats.high / total_tasks * 100)|round }}%"></div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Medium Priority</span>
+                        <span>{{ priority_stats.medium }}</span>
+                    </div>
+                    <div class="progress mb-2">
+                        <div class="progress-bar bg-warning"
+                            style="width: {{ (priority_stats.medium / total_tasks * 100)|round }   }%"></div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Low Priority</span>
+                        <span>{{ priority_stats.low }}</span>
+                    </div>
+                    <div class="progress mb-2">
+                        <div class="progress-bar bg-success"
+                            style="width: {{ (priority_stats.low / total_tasks * 100)|round }}%"></div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="fas fa-list fa-3x mb-3"></i>
+                    <p>No priority data available</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Team Performance -->
+<div class="row mt-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-users"></i> Team Performance</h5>
+            </div>
+            <div class="card-body">
+                {% if team_stats %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Team</th>
+                                <th>Total Tasks</th>
+                                <th>Completed</th>
+                                <th>Completion Rate</th>
+                                <th>Performance</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for team_stat in team_stats %}
+                            <tr>
+                                <td>
+                                    <a href="{{ url_for('view_team', team_id=team_stat.team.id) }}"
+                                        class="text-decoration-none">
+                                        {{ team_stat.team.name }}
+                                    </a>
+                                </td>
+                                <td>{{ team_stat.total_tasks }}</td>
+                                <td>{{ team_stat.completed_tasks }}</td>
+                                <td>{{ team_stat.completion_rate|round }}%</td>
+                                <td>
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar bg-{{ 'success' if team_stat.completion_rate >= 75 else 'warning' if team_stat.completion_rate >= 50 else 'danger' }}"
+                                            style="width: {{ team_stat.completion_rate }}%">
+                                            {{ team_stat.completion_rate|round }}%
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="fas fa-users fa-3x mb-3"></i>
+                    <p>Join some teams to see performance data</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-history"></i> Recent Activity</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_activities %}
+                <div class="list-group list-group-flush">
+                    {% for activity in recent_activities %}
+                    <div class="list-group-item border-0 px-0">
+                        <div class="d-flex align-items-start">
+                            <i
+                                class="fas fa-{{ 'check' if 'completed' in activity.action else 'plus' if 'created' in activity.action else 'edit' }} text-muted me-2 mt-1"></i>
+                            <div class="flex-grow-1">
+                                <p class="mb-1 small">{{ activity.description }}</p>
+                                <small class="text-muted">{{ activity.created_at.strftime('%m/%d %I:%M %p') }}</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-3 text-muted">
+                    <p>No recent activity</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Completion Rate Donut Chart
+    {% if total_tasks > 0 %}
+    const ctx = document.getElementById('completionChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Completed', 'Remaining'],
+            datasets: [{
+                data: [{{ completed_tasks }}, {{ total_tasks - completed_tasks }
+    }],
+        backgroundColor: ['#28a745', '#dc3545'],
+        borderWidth: 0
+        }]
+    },
+        options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+    {% endif %}
+
+    function exportData() {
+        // Simple CSV export
+        const data = [
+            ['Metric', 'Value'],
+            ['Total Tasks', {{ total_tasks }}],
+    ['Completed Tasks', {{ completed_tasks }}],
+        ['Overdue Tasks', {{ overdue_tasks }}],
+        ['Completion Rate', '{{ (completed_tasks / total_tasks * 100)|round if total_tasks > 0 else 0 }}%']
+    ];
+
+    const csv = data.map(row => row.join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'task_analytics.csv';
+    a.click();
+    window.URL.revokeObjectURL(url);
+}
+</script>
+{% endblock %}

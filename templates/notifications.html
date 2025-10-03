@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications - TeamTask Pro{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-bell"></i> Notifications</h2>
+    <button class="btn btn-outline-primary btn-sm" onclick="markAllRead()">
+        <i class="fas fa-check-double"></i> Mark All Read
+    </button>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        {% if notifications.items %}
+        <div class="list-group">
+            {% for notification in notifications.items %}
+            <div class="list-group-item {{ 'list-group-item-light' if notification.is_read else 'list-group-item-primary' }}">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <div class="d-flex align-items-center mb-1">
+                            <i class="fas fa-{{ 'bell' if notification.type == 'task_assigned' else 'comment' if notification.type == 'comment_added' else 'check' if notification.type == 'task_completed' else 'exclamation' }} me-2"></i>
+                            <h6 class="mb-0">{{ notification.title }}</h6>
+                            {% if not notification.is_read %}
+                            <span class="badge bg-primary ms-2">New</span>
+                            {% endif %}
+                        </div>
+                        <p class="mb-1">{{ notification.message }}</p>
+                        <small class="text-muted">{{ notification.created_at.strftime('%B %d, %Y at %I:%M %p') }}</small>
+                    </div>
+                    <div class="btn-group">
+                        {% if not notification.is_read %}
+                        <a href="{{ url_for('mark_notification_read', notification_id=notification.id) }}" 
+                           class="btn btn-sm btn-outline-primary" title="Mark as read">
+                            <i class="fas fa-check"></i>
+                        </a>
+                        {% endif %}
+                        {% if notification.related_id and notification.type in ['task_assigned', 'comment_added', 'task_completed'] %}
+                        <a href="{{ url_for('view_task', task_id=notification.related_id) }}" 
+                           class="btn btn-sm btn-outline-secondary" title="View task">
+                            <i class="fas fa-external-link-alt"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        {% if notifications.pages > 1 %}
+        <nav aria-label="Notifications pagination" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if notifications.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('notifications', page=notifications.prev_num) }}">Previous</a>
+                </li>
+                {% endif %}
+                
+                {% for page_num in notifications.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                {% if page_num %}
+                {% if page_num != notifications.page %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('notifications', page=page_num) }}">{{ page_num }}</a>
+                </li>
+                {% else %}
+                <li class="page-item active">
+                    <span class="page-link">{{ page_num }}</span>
+                </li>
+                {% endif %}
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link">…</span>
+                </li>
+                {% endif %}
+                {% endfor %}
+                
+                {% if notifications.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('notifications', page=notifications.next_num) }}">Next</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-bell-slash fa-3x text-muted mb-3"></i>
+            <h4 class="text-muted">No notifications yet!</h4>
+            <p class="text-muted">You'll see notifications here when tasks are assigned to you or updated.</p>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-cog"></i> Notification Settings</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Manage your notification preferences in your profile settings.</p>
+                <a href="{{ url_for('edit_profile') }}" class="btn btn-primary btn-sm">
+                    <i class="fas fa-cog"></i> Settings
+                </a>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5><i class="fas fa-filter"></i> Filter</h5>
+            </div>
+            <div class="card-body">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="showUnread" checked>
+                    <label class="form-check-label" for="showUnread">
+                        Show unread only
+                    </label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="showTaskAssigned" checked>
+                    <label class="form-check-label" for="showTaskAssigned">
+                        Task assignments
+                    </label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="showComments" checked>
+                    <label class="form-check-label" for="showComments">
+                        Comments
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function markAllRead() {
+    if (confirm('Mark all notifications as read?')) {
+        // In a real app, you'd send an AJAX request
+        window.location.href = '{{ url_for("notifications") }}?mark_all_read=1';
+    }
+}
+</script>
+{% endblock %}

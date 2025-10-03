@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}Profile - TeamTask Pro{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body text-center">
+                <div class="mb-3">
+                    {% if user.avatar_url %}
+                    <img src="{{ user.avatar_url }}" class="rounded-circle" width="120" height="120" alt="Avatar">
+                    {% else %}
+                    <div class="bg-primary rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 120px; height: 120px;">
+                        <i class="fas fa-user fa-3x text-white"></i>
+                    </div>
+                    {% endif %}
+                </div>
+                <h4>{{ user.full_name or user.username }}</h4>
+                <p class="text-muted">{{ user.job_title or 'Team Member' }}</p>
+                {% if user.department %}
+                <p class="text-muted"><i class="fas fa-building"></i> {{ user.department }}</p>
+                {% endif %}
+                <a href="{{ url_for('edit_profile') }}" class="btn btn-primary">
+                    <i class="fas fa-edit"></i> Edit Profile
+                </a>
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-bar"></i> Statistics</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <h3 class="text-primary">{{ total_tasks }}</h3>
+                        <small class="text-muted">Total Tasks</small>
+                    </div>
+                    <div class="col-6">
+                        <h3 class="text-success">{{ completed_tasks }}</h3>
+                        <small class="text-muted">Completed</small>
+                    </div>
+                </div>
+                {% if total_tasks > 0 %}
+                <div class="progress mt-3">
+                    <div class="progress-bar bg-success" role="progressbar" 
+                         style="width: {{ (completed_tasks / total_tasks * 100)|round }}%"
+                         aria-valuenow="{{ (completed_tasks / total_tasks * 100)|round }}" 
+                         aria-valuemin="0" aria-valuemax="100">
+                        {{ (completed_tasks / total_tasks * 100)|round }}%
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-info-circle"></i> Profile Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-sm-4"><strong>Username:</strong></div>
+                    <div class="col-sm-8">{{ user.username }}</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-sm-4"><strong>Email:</strong></div>
+                    <div class="col-sm-8">{{ user.email }}</div>
+                </div>
+                {% if user.phone %}
+                <div class="row mb-3">
+                    <div class="col-sm-4"><strong>Phone:</strong></div>
+                    <div class="col-sm-8">{{ user.phone }}</div>
+                </div>
+                {% endif %}
+                {% if user.bio %}
+                <div class="row mb-3">
+                    <div class="col-sm-4"><strong>Bio:</strong></div>
+                    <div class="col-sm-8">{{ user.bio }}</div>
+                </div>
+                {% endif %}
+                <div class="row mb-3">
+                    <div class="col-sm-4"><strong>Member Since:</strong></div>
+                    <div class="col-sm-8">{{ user.created_at.strftime('%B %d, %Y') }}</div>
+                </div>
+                {% if user.last_login %}
+                <div class="row mb-3">
+                    <div class="col-sm-4"><strong>Last Login:</strong></div>
+                    <div class="col-sm-8">{{ user.last_login.strftime('%B %d, %Y at %I:%M %p') }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5><i class="fas fa-history"></i> Recent Activity</h5>
+            </div>
+            <div class="card-body">
+                {% if activities %}
+                <div class="list-group list-group-flush">
+                    {% for activity in activities %}
+                    <div class="list-group-item border-0">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <i class="fas fa-{{ 'check' if 'completed' in activity.action else 'plus' if 'created' in activity.action else 'edit' }} text-muted me-2"></i>
+                                {{ activity.description }}
+                            </div>
+                            <small class="text-muted">{{ activity.created_at.strftime('%m/%d %I:%M %p') }}</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-3">No recent activity</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

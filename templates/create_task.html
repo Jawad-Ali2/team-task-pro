@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}Create Task - TeamTask Pro{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-plus"></i> Create New Task
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Task Title *</label>
+                        <input type="text" class="form-control" id="title" name="title" required 
+                               placeholder="e.g., Complete project documentation">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description</label>
+                        <textarea class="form-control" id="description" name="description" rows="3"
+                                  placeholder="Task details and requirements"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="team_id" class="form-label">Team *</label>
+                        <select class="form-select" id="team_id" name="team_id" required>
+                            <option value="">Select a team</option>
+                            {% for team in teams %}
+                            <option value="{{ team.id }}">{{ team.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="assigned_to" class="form-label">Assign To</label>
+                        <select class="form-select" id="assigned_to" name="assigned_to">
+                            <option value="">Unassigned</option>
+                        </select>
+                        <small class="text-muted">Select a team first to see members</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="priority" class="form-label">Priority *</label>
+                        <select class="form-select" id="priority" name="priority" required>
+                            <option value="low">Low</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="high">High</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="due_date" class="form-label">Due Date</label>
+                        <input type="date" class="form-control" id="due_date" name="due_date">
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="estimated_hours" class="form-label">Estimated Hours</label>
+                                <input type="number" class="form-control" id="estimated_hours" name="estimated_hours" 
+                                       min="1" max="999" placeholder="e.g., 8">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="labels" class="form-label">Labels/Tags</label>
+                                <input type="text" class="form-control" id="labels" name="labels" 
+                                       placeholder="e.g., frontend, urgent, bug (comma-separated)">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-check"></i> Create Task
+                        </button>
+                        <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Load team members when team is selected
+document.getElementById('team_id').addEventListener('change', function() {
+    const teamId = this.value;
+    const assignedToSelect = document.getElementById('assigned_to');
+    
+    if (!teamId) {
+        assignedToSelect.innerHTML = '<option value="">Unassigned</option>';
+        return;
+    }
+    
+    // Show loading state
+    assignedToSelect.innerHTML = '<option value="">Loading...</option>';
+    
+    // Fetch team members via AJAX
+    fetch(`/api/team/${teamId}/members`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                assignedToSelect.innerHTML = '<option value="">Error loading members</option>';
+                return;
+            }
+            
+            let options = '<option value="">Unassigned</option>';
+            data.members.forEach(member => {
+                const roleIndicator = member.role === 'admin' ? ' (Admin)' : '';
+                options += `<option value="${member.id}">${member.username}${roleIndicator}</option>`;
+            });
+            assignedToSelect.innerHTML = options;
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            assignedToSelect.innerHTML = '<option value="">Error loading members</option>';
+        });
+});
+</script>
+{% endblock %}
